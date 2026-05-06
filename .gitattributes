@@ -1,0 +1,21 @@
+# 设置行尾符处理规则
+* text=auto
+
+# HTML 文件使用 LF 行尾符
+*.html text eol=lf
+
+# CSS 文件使用 LF 行尾符
+*.css text eol=lf
+
+# JavaScript 文件使用 LF 行尾符
+*.js text eol=lf
+
+# Markdown 文件使用 LF 行尾符
+*.md text eol=lf
+
+# 图片和二进制文件保持原样
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary

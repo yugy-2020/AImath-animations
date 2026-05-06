@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>平面直角坐标系抛物线动态模型</title>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'KaiTi', 'STKaiti', 'SimKai', serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3a 50%, #0a0a2a 100%);
+            font-size: 16px;
+            min-height: 100vh;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .canvas-container {
+            flex: 1;
+            background: linear-gradient(145deg, #0d1117 0%, #161b22 100%);
+            border-radius: 12px;
+            box-shadow: 
+                0 0 30px rgba(0, 255, 255, 0.1),
+                0 0 60px rgba(138, 43, 226, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            position: relative;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+        }
+        canvas {
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            background: radial-gradient(ellipse at center, #0d1525 0%, #050a10 100%);
+            cursor: crosshair;
+            border-radius: 8px;
+        }
+        .canvas-container canvas.dragging {
+            cursor: grabbing;
+        }
+        .zoom-controls {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .zoom-btn {
+            width: 35px;
+            height: 35px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 6px;
+            background: rgba(0, 20, 40, 0.8);
+            color: #00ffff;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .zoom-btn:hover {
+            background: rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+        }
+        .zoom-value {
+            text-align: center;
+            font-size: 12px;
+            color: #00ffff;
+            background: rgba(0, 20, 40, 0.8);
+            padding: 5px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+        }
+        .control-panel {
+            width: 350px;
+            background: linear-gradient(145deg, #0d1117 0%, #161b22 100%);
+            border-radius: 12px;
+            box-shadow: 
+                0 0 30px rgba(0, 255, 255, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+        }
+        .control-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 16px;
+            font-family: 'KaiTi', 'STKaiti', 'SimKai', serif;
+            color: #e0e0e0;
+        }
+        input[type="range"] {
+            width: 100%;
+            margin-bottom: 5px;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: rgba(0, 255, 255, 0.2);
+            border-radius: 3px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #00ffff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        .value-display {
+            font-family: 'Times New Roman', serif;
+            font-size: 16px;
+            color: #00ffff;
+        }
+        .value-display .letter {
+            font-style: italic;
+        }
+        .value-display .number {
+            font-style: normal;
+        }
+        .geometry-info {
+            background: rgba(0, 20, 40, 0.6);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+            border: 1px solid rgba(0, 255, 255, 0.15);
+        }
+        .geometry-info p {
+            margin: 8px 0;
+            font-size: 15px;
+            font-family: 'KaiTi', 'STKaiti', 'SimKai', serif;
+            color: #d0d0d0;
+        }
+        .geometry-info .point-label {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            color: #00ffff;
+            font-weight: bold;
+        }
+        .geometry-info .coordinate {
+            font-family: 'Times New Roman', serif;
+            font-style: normal;
+            color: #00ffff;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 8px 16px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 6px;
+            background: rgba(0, 150, 150, 0.2);
+            color: #00ffff;
+            cursor: pointer;
+            font-size: 15px;
+            font-family: 'KaiTi', 'STKaiti', 'SimKai', serif;
+            transition: all 0.3s ease;
+        }
+        button:hover:not(:disabled) {
+            background: rgba(0, 255, 255, 0.3);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+        button:disabled {
+            background: rgba(100, 100, 100, 0.2);
+            color: #888;
+            border-color: rgba(100, 100, 100, 0.3);
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: rgba(50, 100, 200, 0.3);
+            border-color: rgba(50, 150, 255, 0.4);
+            color: #50a0ff;
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(50, 150, 255, 0.4);
+            box-shadow: 0 0 20px rgba(50, 150, 255, 0.3);
+        }
+        .btn-danger {
+            background: rgba(200, 50, 50, 0.3);
+            border-color: rgba(255, 50, 50, 0.4);
+            color: #ff6666;
+        }
+        .btn-danger:hover:not(:disabled) {
+            background: rgba(255, 50, 50, 0.4);
+            box-shadow: 0 0 20px rgba(255, 50, 50, 0.3);
+        }
+        h2 {
+            font-size: 20px;
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #e0e0e0;
+            font-family: 'KaiTi', 'STKaiti', 'SimKai', serif;
+        }
+        h3 {
+            font-size: 18px;
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #c0c0c0;
+            font-family: 'KaiTi', 'STKaiti', 'SimKai', serif;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+            padding-bottom: 5px;
+        }
+        .stage-indicator {
+            background: rgba(0, 50, 100, 0.4);
+            border-left: 4px solid #00ffff;
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+        .stage-indicator h4 {
+            margin: 0 0 5px 0;
+            color: #00ffff;
+            font-size: 16px;
+            font-family: 'KaiTi', 'STKaiti', 'SimKai', serif;
+        }
+        .stage-indicator p {
+            margin: 0;
+            font-size: 14px;
+            color: #a0a0a0;
+            font-family: 'KaiTi', 'STKaiti', 'SimKai', serif;
+        }
+        .stage-indicator .math-letter {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            color: #00ffff;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .checkbox-group input {
+            margin-right: 8px;
+            accent-color: #00ffff;
+        }
+        .checkbox-group label {
+            margin: 0;
+            font-weight: normal;
+            font-size: 15px;
+            color: #c0c0c0;
+        }
+        .checkbox-group .math-letter {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            color: #00ffff;
+        }
+        .math-formula {
+            font-family: 'Times New Roman', serif;
+            font-size: 16px;
+            color: #00ffff;
+        }
+        .math-letter {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            color: #00ffff;
+        }
+        .math-number {
+            font-family: 'Times New Roman', serif;
+            font-style: normal;
+            color: #00ffff;
+        }
+        h1 {
+            font-family: 'KaiTi', 'STKaiti', 'SimKai', serif;
+            font-size: 26px;
+            color: #00ffff;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            margin-bottom: 25px;
+        }
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>平面直角坐标系抛物线动态模型</h1>
+    <div class="container">
+        <div class="canvas-container">
+            <canvas id="canvas" width="900" height="650"></canvas>
+            <div class="zoom-controls">
+                <button class="zoom-btn" id="zoom-in">+</button>
+                <div class="zoom-value" id="zoom-value">100%</div>
+                <button class="zoom-btn" id="zoom-out">−</button>
+                <button class="zoom-btn" id="zoom-reset">⟲</button>
+            </div>
+        </div>
+        <div class="control-panel">
+            <div class="stage-indicator">
+                <h4>当前阶段</h4>
+                <p id="stage-text">第一问：以<span class="math-letter">AP</span>为直径的圆</p>
+            </div>
+            
+            <div class="button-group">
+                <button id="stage1-btn" class="btn-secondary">第一问</button>
+                <button id="stage2-btn">第二问</button>
+            </div>
+            
+            <h3>动画控制</h3>
+            <div class="control-group">
+                <label for="t-slider">动点<span class="math-letter">A</span>参数 <span class="math-letter">t</span>:</label>
+                <input type="range" id="t-slider" min="-3" max="3" step="0.05" value="-3">
+                <div class="value-display"><span class="math-letter">t</span> = <span class="math-number">-3.00</span></div>
+            </div>
+            
+            <div class="button-group">
+                <button id="play-btn">播放</button>
+                <button id="pause-btn" disabled>暂停</button>
+                <button id="reset-btn">重置</button>
+            </div>
+            
+            <h3>显示选项</h3>
+            <div class="checkbox-group">
+                <input type="checkbox" id="show-parabola" checked>
+                <label for="show-parabola">显示抛物线<span class="math-letter">E</span></label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="show-ap-circle" checked>
+                <label for="show-ap-circle">显示<span class="math-letter">AP</span>直径圆</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="show-trajectory" checked>
+                <label for="show-trajectory">显示<span class="math-letter">A</span>点轨迹</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="show-circumcircle">
+                <label for="show-circumcircle">显示外接圆</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="show-triangle">
+                <label for="show-triangle">显示<span class="math-letter">△AOB</span></label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="show-tangent">
+                <label for="show-tangent">显示切线和点<span class="math-letter">N</span></label>
+            </div>
+            
+            <h3>实时几何量</h3>
+            <div class="geometry-info">
+                <p>点<span class="point-label">A</span>坐标: (<span class="coordinate" id="a-x">-6.00</span>, <span class="coordinate" id="a-y">9.00</span>)</p>
+                <p>点<span class="point-label">B</span>坐标: (<span class="coordinate" id="b-x">0.67</span>, <span class="coordinate" id="b-y">1.11</span>)</p>
+                <p>点<span class="point-label">C</span>坐标: (<span class="coordinate" id="c-x">5.33</span>, <span class="coordinate" id="c-y">7.11</span>)</p>
+                <p>点<span class="point-label">N</span>坐标: (<span class="coordinate" id="n-x">2.03</span>, <span class="coordinate" id="n-y">-1.70</span>)</p>
+                <p><span class="math-letter">|ON|</span>长度: <span class="coordinate" id="on-length">2.65</span></p>
+            </div>
+            
+            <h3>抛物线方程</h3>
+            <div class="geometry-info">
+                <p class="math-formula">\(E: x^2 = 4y\)</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let centerX = canvas.width / 2;
+        let centerY = canvas.height / 2;
+        let scale = 50;
+        
+        let t = -3;
+        let isAnimating = false;
+        let currentStage = 1;
+        
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragStartCenterX = 0;
+        let dragStartCenterY = 0;
+        
+        const P = { x: 0, y: 1 };
+        
+        function mathToScreen(x, y) {
+            return {
+                x: centerX + x * scale,
+                y: centerY - y * scale
+            };
+        }
+        
+        function init() {
+            bindEvents();
+            draw();
+        }
+        
+        function bindEvents() {
+            document.getElementById('t-slider').addEventListener('input', updateTValue);
+            document.getElementById('play-btn').addEventListener('click', startAnimation);
+            document.getElementById('pause-btn').addEventListener('click', pauseAnimation);
+            document.getElementById('reset-btn').addEventListener('click', resetAnimation);
+            document.getElementById('stage1-btn').addEventListener('click', () => setStage(1));
+            document.getElementById('stage2-btn').addEventListener('click', () => setStage(2));
+            document.getElementById('zoom-in').addEventListener('click', zoomIn);
+            document.getElementById('zoom-out').addEventListener('click', zoomOut);
+            document.getElementById('zoom-reset').addEventListener('click', resetZoom);
+            
+            document.getElementById('show-parabola').addEventListener('change', draw);
+            document.getElementById('show-ap-circle').addEventListener('change', draw);
+            document.getElementById('show-trajectory').addEventListener('change', draw);
+            document.getElementById('show-circumcircle').addEventListener('change', draw);
+            document.getElementById('show-triangle').addEventListener('change', draw);
+            document.getElementById('show-tangent').addEventListener('change', draw);
+            
+            canvas.addEventListener('mousedown', startDrag);
+            canvas.addEventListener('mousemove', onDrag);
+            canvas.addEventListener('mouseup', stopDrag);
+            canvas.addEventListener('mouseleave', stopDrag);
+            
+            canvas.addEventListener('wheel', handleWheel);
+        }
+        
+        function zoomIn() {
+            scale = Math.min(150, scale + 5);
+            updateZoomValue();
+            draw();
+        }
+        
+        function zoomOut() {
+            scale = Math.max(20, scale - 5);
+            updateZoomValue();
+            draw();
+        }
+        
+        function resetZoom() {
+            scale = 50;
+            centerX = canvas.width / 2;
+            centerY = canvas.height / 2;
+            updateZoomValue();
+            draw();
+        }
+        
+        function updateZoomValue() {
+            document.getElementById('zoom-value').textContent = Math.round(scale / 0.5) + '%';
+        }
+        
+        function startDrag(e) {
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            dragStartCenterX = centerX;
+            dragStartCenterY = centerY;
+            canvas.classList.add('dragging');
+        }
+        
+        function onDrag(e) {
+            if (isDragging) {
+                const dx = e.clientX - dragStartX;
+                const dy = e.clientY - dragStartY;
+                centerX = dragStartCenterX + dx;
+                centerY = dragStartCenterY + dy;
+                draw();
+            }
+        }
+        
+        function stopDrag() {
+            isDragging = false;
+            canvas.classList.remove('dragging');
+        }
+        
+        function handleWheel(e) {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -5 : 5;
+            scale = Math.max(20, Math.min(150, scale + delta));
+            updateZoomValue();
+            draw();
+        }
+        
+        function setStage(stage) {
+            currentStage = stage;
+            document.getElementById('stage1-btn').disabled = stage === 1;
+            document.getElementById('stage2-btn').disabled = stage === 2;
+            document.getElementById('stage-text').innerHTML = stage === 1 
+                ? '第一问：以<span class="math-letter">AP</span>为直径的圆' 
+                : '第二问：<span class="math-letter">△AOB</span>外接圆与点<span class="math-letter">C</span>';
+            
+            if (stage === 1) {
+                document.getElementById('show-ap-circle').checked = true;
+                document.getElementById('show-circumcircle').checked = false;
+                document.getElementById('show-triangle').checked = false;
+                document.getElementById('show-tangent').checked = false;
+            } else {
+                document.getElementById('show-ap-circle').checked = false;
+                document.getElementById('show-circumcircle').checked = true;
+                document.getElementById('show-triangle').checked = true;
+                document.getElementById('show-tangent').checked = true;
+            }
+            draw();
+        }
+        
+        function updateTValue() {
+            t = parseFloat(document.getElementById('t-slider').value);
+            document.querySelector('.value-display').innerHTML = '<span class="math-letter">t</span> = <span class="math-number">' + t.toFixed(2) + '</span>';
+            draw();
+        }
+        
+        function startAnimation() {
+            if (!isAnimating) {
+                isAnimating = true;
+                document.getElementById('play-btn').disabled = true;
+                document.getElementById('pause-btn').disabled = false;
+                t = parseFloat(document.getElementById('t-slider').value);
+                runAnimation();
+            }
+        }
+        
+        function pauseAnimation() {
+            isAnimating = false;
+            document.getElementById('play-btn').disabled = false;
+            document.getElementById('pause-btn').disabled = true;
+        }
+        
+        function resetAnimation() {
+            pauseAnimation();
+            t = -3;
+            document.getElementById('t-slider').value = t;
+            updateTValue();
+        }
+        
+        function runAnimation() {
+            if (!isAnimating) return;
+            
+            t += 0.02;
+            if (t > 3) {
+                t = -3;
+            }
+            document.getElementById('t-slider').value = t;
+            document.querySelector('.value-display').innerHTML = '<span class="math-letter">t</span> = <span class="math-number">' + t.toFixed(2) + '</span>';
+            draw();
+            
+            setTimeout(runAnimation, 33);
+        }
+        
+        function drawCoordinateSystem() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, canvas.width/2);
+            gradient.addColorStop(0, 'rgba(0, 30, 60, 0.5)');
+            gradient.addColorStop(1, 'rgba(0, 5, 15, 0.8)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.1)';
+            ctx.lineWidth = 0.5;
+            
+            const gridRange = Math.ceil(Math.max(canvas.width, canvas.height) / scale) + 2;
+            
+            for (let x = -gridRange; x <= gridRange; x++) {
+                const sx = centerX + x * scale;
+                ctx.beginPath();
+                ctx.moveTo(sx, 0);
+                ctx.lineTo(sx, canvas.height);
+                ctx.stroke();
+            }
+            
+            for (let y = -gridRange; y <= gridRange; y++) {
+                const sy = centerY - y * scale;
+                ctx.beginPath();
+                ctx.moveTo(0, sy);
+                ctx.lineTo(canvas.width, sy);
+                ctx.stroke();
+            }
+            
+            ctx.shadowColor = 'rgba(0, 255, 255, 0.8)';
+            ctx.shadowBlur = 10;
+            ctx.strokeStyle = '#00ffff';
+            ctx.lineWidth = 2;
+            
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(canvas.width, centerY);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX, 0);
+            ctx.lineTo(centerX, canvas.height);
+            ctx.stroke();
+            
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#00ffff';
+            ctx.font = '12px Arial';
+            
+            for (let x = -gridRange; x <= gridRange; x++) {
+                if (x !== 0) {
+                    const sx = centerX + x * scale;
+                    if (sx > 0 && sx < canvas.width) {
+                        ctx.fillText(x, sx, centerY + 15);
+                    }
+                }
+            }
+            
+            for (let y = -gridRange; y <= gridRange; y++) {
+                if (y !== 0) {
+                    const sy = centerY - y * scale;
+                    if (sy > 0 && sy < canvas.height) {
+                        ctx.fillText(y, centerX + 5, sy);
+                    }
+                }
+            }
+            
+            ctx.fillText('O', centerX + 8, centerY - 8);
+        }
+        
+        function drawParabola() {
+            if (!document.getElementById('show-parabola').checked) return;
+            
+            ctx.strokeStyle = '#00aaff';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 4]);
+            ctx.shadowColor = 'rgba(0, 170, 255, 0.5)';
+            ctx.shadowBlur = 5;
+            ctx.beginPath();
+            
+            for (let x = -10; x <= 10; x += 0.1) {
+                const y = x * x / 4;
+                const screen = mathToScreen(x, y);
+                if (x === -10) ctx.moveTo(screen.x, screen.y);
+                else ctx.lineTo(screen.x, screen.y);
+            }
+            
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#00aaff';
+            ctx.font = '14px Arial';
+            const labelPos = mathToScreen(6, 3);
+            ctx.fillText('E: x² = 4y', labelPos.x, labelPos.y);
+        }
+        
+        function drawTrajectory() {
+            if (!document.getElementById('show-trajectory').checked) return;
+            
+            ctx.strokeStyle = '#ff66ff';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = 'rgba(255, 100, 255, 0.5)';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            
+            for (let currentT = -3; currentT <= t; currentT += 0.05) {
+                const x = 2 * currentT;
+                const y = currentT * currentT;
+                const screen = mathToScreen(x, y);
+                if (currentT === -3) ctx.moveTo(screen.x, screen.y);
+                else ctx.lineTo(screen.x, screen.y);
+            }
+            
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+        
+        function drawPoint(x, y, label, color) {
+            const screen = mathToScreen(x, y);
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 15;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(screen.x, screen.y, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px Arial';
+            ctx.fillText(label, screen.x + 10, screen.y - 8);
+        }
+        
+        function drawLine(x1, y1, x2, y2, color, dashed) {
+            const s1 = mathToScreen(x1, y1);
+            const s2 = mathToScreen(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 5;
+            if (dashed) ctx.setLineDash([6, 3]);
+            ctx.beginPath();
+            ctx.moveTo(s1.x, s1.y);
+            ctx.lineTo(s2.x, s2.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.shadowBlur = 0;
+        }
+        
+        function calculateGeometry() {
+            const A = { x: 2 * t, y: t * t };
+            const k = t !== 0 ? (A.y - P.y) / (A.x - P.x) : 0;
+            
+            const sqrtDisc = Math.sqrt(16 * k * k + 16);
+            const x1 = 2 * k + sqrtDisc / 2;
+            const x2 = 2 * k - sqrtDisc / 2;
+            
+            let B;
+            if (Math.abs(x1 - A.x) < 0.01) B = { x: x2, y: k * x2 + 1 };
+            else B = { x: x1, y: k * x1 + 1 };
+            
+            let circumcircleCenter = { x: 0, y: 0 };
+            let circumcircleRadius = 0;
+            
+            if (A.x !== 0 && B.x !== 0 && Math.abs(A.x - B.x) > 0.01) {
+                const x1 = A.x, y1 = A.y;
+                const x2 = B.x, y2 = B.y;
+                const denominator = 2 * (x1 * y2 - x2 * y1);
+                if (Math.abs(denominator) > 0.0001) {
+                    const x = (y2 * (x1*x1 + y1*y1) - y1 * (x2*x2 + y2*y2)) / denominator;
+                    const y = (x1 * (x2*x2 + y2*y2) - x2 * (x1*x1 + y1*y1)) / denominator;
+                    circumcircleCenter = { x, y };
+                    circumcircleRadius = Math.sqrt(x*x + y*y);
+                }
+            }
+            
+            const C = { x: -4 * k, y: 4 * k * k };
+            
+            let N = { x: 0, y: 0 };
+            if (k !== 0) {
+                const nx = -(4 * k * k + 1) / (3 * k);
+                const ny = k * nx + 1;
+                N = { x: nx, y: ny };
+            }
+            
+            const ON = Math.sqrt(N.x * N.x + N.y * N.y);
+            
+            const apCircleCenter = { x: A.x / 2, y: (A.y + 1) / 2 };
+            const apCircleRadius = Math.sqrt(A.x*A.x + (A.y - 1)*(A.y - 1)) / 2;
+            
+            return { A, B, C, N, ON, k, apCircleCenter, apCircleRadius, circumcircleCenter, circumcircleRadius };
+        }
+        
+        function drawAPCircle(geometry) {
+            if (!document.getElementById('show-ap-circle').checked) return;
+            const { apCircleCenter, apCircleRadius, A } = geometry;
+            const screenCenter = mathToScreen(apCircleCenter.x, apCircleCenter.y);
+            const screenRadius = apCircleRadius * scale;
+            
+            ctx.strokeStyle = '#ff9900';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = 'rgba(255, 150, 0, 0.5)';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(screenCenter.x, screenCenter.y, screenRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            ctx.setLineDash([6, 3]);
+            drawLine(P.x, P.y, A.x, A.y, '#ff9900');
+            ctx.setLineDash([]);
+            
+            ctx.fillStyle = '#ff9900';
+            ctx.font = '12px Arial';
+            ctx.fillText('以AP为直径的圆', mathToScreen(apCircleCenter.x + 1, apCircleCenter.y).x, mathToScreen(apCircleCenter.x + 1, apCircleCenter.y).y);
+        }
+        
+        function drawCircumcircle(geometry) {
+            if (!document.getElementById('show-circumcircle').checked) return;
+            const { circumcircleCenter, circumcircleRadius } = geometry;
+            
+            if (circumcircleRadius > 0) {
+                const screenCenter = mathToScreen(circumcircleCenter.x, circumcircleCenter.y);
+                const screenRadius = circumcircleRadius * scale;
+                
+                ctx.strokeStyle = '#aa66ff';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 3]);
+                ctx.shadowColor = 'rgba(170, 100, 255, 0.5)';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(screenCenter.x, screenCenter.y, screenRadius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.shadowBlur = 0;
+                
+                ctx.fillStyle = '#aa66ff';
+                ctx.font = '12px Arial';
+                ctx.fillText('△AOB外接圆', mathToScreen(circumcircleCenter.x, circumcircleCenter.y + 1).x, mathToScreen(circumcircleCenter.x, circumcircleCenter.y + 1).y);
+            }
+        }
+        
+        function drawTriangleAOB(geometry) {
+            if (!document.getElementById('show-triangle').checked) return;
+            const { A, B } = geometry;
+            
+            drawLine(0, 0, A.x, A.y, '#88ccff');
+            drawLine(A.x, A.y, B.x, B.y, '#88ccff');
+            drawLine(B.x, B.y, 0, 0, '#88ccff');
+        }
+        
+        function drawTangentLine(geometry) {
+            if (!document.getElementById('show-tangent').checked) return;
+            const { C, N, k } = geometry;
+            
+            drawPoint(C.x, C.y, 'C', '#aa66ff');
+            drawPoint(N.x, N.y, 'N', '#00ff88');
+            
+            if (k !== 0) {
+                const tx1 = -10, ty1 = -2 * k * tx1 - 4 * k * k;
+                const tx2 = 10, ty2 = -2 * k * tx2 - 4 * k * k;
+                drawLine(tx1, ty1, tx2, ty2, '#00ff88', true);
+            }
+            
+            drawLine(C.x, C.y, N.x, N.y, '#aa66ff');
+            drawLine(N.x, N.y, 0, 0, '#ff6666');
+            
+            const apX1 = -10, apY1 = k * apX1 + 1;
+            const apX2 = 10, apY2 = k * apX2 + 1;
+            drawLine(apX1, apY1, apX2, apY2, '#6688aa', true);
+        }
+        
+        function drawGeometryElements(geometry) {
+            drawPoint(P.x, P.y, 'P', '#00ff44');
+            drawPoint(geometry.A.x, geometry.A.y, 'A', '#ff4488');
+            
+            if (currentStage === 2 || document.getElementById('show-triangle').checked) {
+                drawPoint(geometry.B.x, geometry.B.y, 'B', '#ffaa00');
+            }
+        }
+        
+        function updateGeometryInfo(geometry) {
+            document.getElementById('a-x').textContent = geometry.A.x.toFixed(2);
+            document.getElementById('a-y').textContent = geometry.A.y.toFixed(2);
+            document.getElementById('b-x').textContent = geometry.B.x.toFixed(2);
+            document.getElementById('b-y').textContent = geometry.B.y.toFixed(2);
+            document.getElementById('c-x').textContent = geometry.C.x.toFixed(2);
+            document.getElementById('c-y').textContent = geometry.C.y.toFixed(2);
+            document.getElementById('n-x').textContent = geometry.N.x.toFixed(2);
+            document.getElementById('n-y').textContent = geometry.N.y.toFixed(2);
+            document.getElementById('on-length').textContent = geometry.ON.toFixed(2);
+        }
+        
+        function draw() {
+            drawCoordinateSystem();
+            drawParabola();
+            drawTrajectory();
+            
+            const geometry = calculateGeometry();
+            
+            drawAPCircle(geometry);
+            drawCircumcircle(geometry);
+            drawTriangleAOB(geometry);
+            drawTangentLine(geometry);
+            drawGeometryElements(geometry);
+            
+            updateGeometryInfo(geometry);
+        }
+        
+        init();
+    </script>
+</body>
+</html>

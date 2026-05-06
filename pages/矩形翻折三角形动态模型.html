@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>矩形翻折动态模型 | 底面水平 | 四棱锥 Q-ABCP 交互演示</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'KaiTi', '楷体', 'STKaiti', '华文楷体', 'Segoe UI', 'PingFang SC', sans-serif;
+        }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(6px);
+            color: #eee;
+            padding: 8px 16px;
+            border-radius: 28px;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 10;
+            border-left: 4px solid #ff9800;
+            font-weight: 500;
+        }
+        .controls-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(25,25,35,0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 15px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: space-between;
+            z-index: 20;
+            font-size: 14px;
+            color: white;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
+            pointer-events: auto;
+        }
+        .ctrl-group {
+            background: rgba(0,0,0,0.55);
+            padding: 6px 14px;
+            border-radius: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 130px;
+        }
+        .ctrl-group label {
+            font-size: 12px;
+            letter-spacing: 1px;
+            color: #ffb347;
+        }
+        input {
+            cursor: pointer;
+            background: #2c2c3a;
+            border: none;
+            color: white;
+            border-radius: 20px;
+            padding: 4px 8px;
+        }
+        .value-hint {
+            font-size: 12px;
+            font-family: monospace;
+            background: #00000066;
+            display: inline-block;
+            padding: 0 8px;
+            border-radius: 16px;
+        }
+        .data-board {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            padding: 12px 18px;
+            border-radius: 20px;
+            font-family: 'KaiTi', '楷体', 'STKaiti', '华文楷体', serif;
+            font-size: 15px;
+            font-weight: bold;
+            color: #bbff99;
+            text-align: right;
+            border-right: 3px solid #ff9800;
+            pointer-events: none;
+            z-index: 10;
+            line-height: 1.5;
+        }
+        .data-board span {
+            font-family: 'Times New Roman', 'Times', serif;
+            font-style: normal;
+            color: #ffaa66;
+        }
+        .math-letter {
+            font-family: 'Times New Roman', 'Times', serif !important;
+            font-style: italic !important;
+        }
+        .ctrl-group span span {
+            font-family: 'Times New Roman', 'Times', serif;
+            font-style: normal;
+        }
+        button {
+            background: #ff9800;
+            border: none;
+            color: #1e1e2a;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 4px;
+            font-family: 'KaiTi', '楷体', 'STKaiti', '华文楷体', sans-serif;
+        }
+        button:hover {
+            background: #ffb347;
+            transform: scale(1.02);
+        }
+        @media (max-width: 760px) {
+            .controls-panel { flex-direction: column; gap: 8px; }
+            .ctrl-group { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+            .data-board { font-size: 12px; top: 12px; right: 12px; }
+        }
+        .note-foot {
+            position: absolute;
+            bottom: 12px;
+            right: 16px;
+            color: rgba(255,255,255,0.4);
+            font-size: 11px;
+            background: rgba(0,0,0,0.4);
+            padding: 2px 8px;
+            border-radius: 20px;
+            pointer-events: none;
+            z-index: 10;
+        }
+    </style>
+    <!-- MathJax用于渲染数学公式 -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                processEscapes: true
+            },
+            svg: {
+                fontCache: 'global'
+            },
+            chtml: {
+                scale: 0.8
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+    <div id="info">
+        📐 矩形翻折 | △<span class="math-letter">ADP</span> 绕轴 <span class="math-letter">AP</span> → 点 <span class="math-letter">D</span> 升至 <span class="math-letter">Q</span> | 面 <span class="math-letter">ABCD</span> 水平放置 (<span class="math-letter">y</span>=0)
+    </div>
+    <div class="data-board" id="liveData">
+        📊 实时几何量<br>
+        体积 <span class="math-letter">V</span> = <span id="volValue">0.000</span><br>
+        ∠(<span class="math-letter">BP</span>, <span class="math-letter">AQ</span>) = <span id="angleValue">0.0</span>°<br>
+        线段 <span class="math-letter">CE</span> = <span id="ceValue">0.000</span><br>
+        高 <span class="math-letter">h</span> = <span id="heightValue">0.000</span><br>
+        <span class="math-letter">Q</span>点坐标: <span id="qPosValue">(0.0, 0.0, 0.0)</span><br>
+        外接球表面积: <span id="sphereAreaValue">0.000</span>
+    </div>
+    <div class="controls-panel">
+        <div class="ctrl-group">
+            <label>🔷 边长 <span class="math-letter">AB</span> (水平底边)</label>
+            <input type="range" id="abRange" min="2" max="8" step="0.05" value="4">
+            <span><span class="math-letter">AB</span> = <span id="abShow">4.00</span></span>
+        </div>
+        <div class="ctrl-group">
+            <label>🟩 边长 <span class="math-letter">AD</span> (竖直高)</label>
+            <input type="range" id="adRange" min="1" max="6" step="0.05" value="2">
+            <span><span class="math-letter">AD</span> = <span id="adShow">2.00</span></span>
+        </div>
+        <div class="ctrl-group">
+            <label>🟧 折痕点 <span class="math-letter">DP</span> (沿DC)</label>
+            <input type="range" id="dpRange" min="0.5" max="7" step="0.05" value="1">
+            <span><span class="math-letter">DP</span> = <span id="dpShow">1.00</span></span>
+        </div>
+        <div class="ctrl-group">
+            <label>🔄 翻折角度 <span class="math-letter">θ</span></label>
+            <input type="range" id="thetaRange" min="0" max="180" step="1" value="72">
+            <span><span class="math-letter">θ</span> = <span id="thetaShow">72</span>°</span>
+            <button id="maxVolBtn">📈 最大体积 (垂直翻折)</button>
+        </div>
+        <div class="ctrl-group">
+            <label>✨ 辅助线</label>
+            <button id="toggleAxesBtn">显示/隐藏 坐标轴</button>
+            <button id="toggleCircumsphereBtn">显示/隐藏 <span class="math-letter">Q</span>-<span class="math-letter">BCP</span>外接球</button>
+            <button id="showQuestionBtn">显示题目</button>
+        </div>
+    </div>
+    <div class="note-foot">
+        🖱️ 鼠标拖拽旋转 | 右键平移 | 滚动缩放 | 动态更新几何
+    </div>
+    
+    <!-- 题目模态框 -->
+    <div id="questionModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); z-index: 1000;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; max-width: 800px; max-height: 80%; background: rgba(0,0,0,0.9); border: 2px solid #ff9800; border-radius: 20px; padding: 30px; color: white; overflow-y: auto; font-size: 20px; line-height: 1.8;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="color: #ff9800; margin: 0; font-family: 'KaiTi', '楷体', 'STKaiti', '华文楷体', sans-serif;">题目</h2>
+                <button id="closeModalBtn" style="background: #ff9800; border: none; color: #1e1e2a; padding: 8px 16px; border-radius: 20px; font-weight: bold; cursor: pointer;">关闭</button>
+            </div>
+            <p style="margin-bottom: 15px; font-family: 'KaiTi', '楷体', 'STKaiti', '华文楷体', sans-serif;"><span style="font-size: 20px;">1. 如图1，在长方形</span>$ABCD$<span style="font-size: 20px;">中，</span>$P$<span style="font-size: 20px;">是</span>$CD$<span style="font-size: 20px;">边上一点，且</span>$AB=4$<span style="font-size: 20px;">，</span>$AD=2$<span style="font-size: 20px;">，</span>$DP=1$<span style="font-size: 20px;">. 将</span>$\triangle ADP$<span style="font-size: 20px;">沿着</span>$AP$<span style="font-size: 20px;">翻折至</span>$\triangle AQP$<span style="font-size: 20px;">，连接</span>$QB$<span style="font-size: 20px;">、</span>$QC$<span style="font-size: 20px;">，得到如图2所示的四棱锥</span>$Q-ABCP$<span style="font-size: 20px;">，则下列结论正确的是（ ）</span></p>
+            <div style="display: flex; justify-content: center; margin: 20px 0;">
+                <img src="四棱锥.png" alt="题目图片" style="max-width: 100%; max-height: 300px; border-radius: 8px;">
+            </div>
+            <p style="margin-bottom: 10px; font-family: 'KaiTi', '楷体', 'STKaiti', '华文楷体', sans-serif;"><span style="font-size: 20px;">A. 四棱锥</span>$Q-ABCP$<span style="font-size: 20px;">体积的最大值为</span> $\frac{14\sqrt{5}}{15}$</p>
+            <p style="margin-bottom: 10px; font-family: 'KaiTi', '楷体', 'STKaiti', '华文楷体', sans-serif;"><span style="font-size: 20px;">B. 当平面</span>$QAP \perp$<span style="font-size: 20px;">平面</span>$ABCP$<span style="font-size: 20px;">时，三棱锥</span>$Q-BCP$<span style="font-size: 20px;">的外接球的表面积为</span> $\frac{69\pi}{5}$</p>
+            <p style="margin-bottom: 10px; font-family: 'KaiTi', '楷体', 'STKaiti', '华文楷体', sans-serif;"><span style="font-size: 20px;">C. 在翻折的过程中，</span>$BP$<span style="font-size: 20px;">与</span>$AQ$<span style="font-size: 20px;">始终不垂直</span></p>
+            <p style="margin-bottom: 10px; font-family: 'KaiTi', '楷体', 'STKaiti', '华文楷体', sans-serif;"><span style="font-size: 20px;">D. 若</span>$\overrightarrow{BE} = \frac{1}{4}\overrightarrow{BQ}$<span style="font-size: 20px;">，则</span>$CE = \frac{\sqrt{13}}{2}$</span></p>
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // --- 初始化场景、相机、渲染器 (底面水平: X向右, Y向前, Z向上) ---
+        // 为了符合直觉，让底面在XOY平面且Z=0 (即高度为0)，相机看向原点
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a1030);
+        scene.fog = new THREE.FogExp2(0x0a1030, 0.012);
+        
+        // 相机位置: 右上前（调整为适应Y=0地面）
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(7, 8, 5);
+        camera.lookAt(2, 1.5, 1.2);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+        
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+        
+        // 轨道控制
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.rotateSpeed = 1.2;
+        controls.zoomSpeed = 1.2;
+        controls.panSpeed = 0.8;
+        
+        // --- 辅助环境: 地面网格 (加强水平感) ---
+        const gridHelper = new THREE.GridHelper(18, 20, 0x88aaff, 0x446688);
+        gridHelper.position.y = -0.02;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.35;
+        scene.add(gridHelper);
+        
+        // 简单的地面反射平面 (透明辅助)
+        const groundPlaneMat = new THREE.MeshStandardMaterial({ color: 0x2266aa, roughness: 0.7, metalness: 0.1, transparent: true, opacity: 0.12 });
+        const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), groundPlaneMat);
+        groundPlane.rotation.x = -Math.PI / 2;
+        groundPlane.position.y = -0.03;
+        groundPlane.receiveShadow = true;
+        scene.add(groundPlane);
+        
+        // 灯光
+        const ambient = new THREE.AmbientLight(0x404064);
+        scene.add(ambient);
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1.1);
+        mainLight.position.set(3, 8, 2);
+        mainLight.castShadow = true;
+        mainLight.receiveShadow = false;
+        scene.add(mainLight);
+        const fillLight = new THREE.PointLight(0x5577aa, 0.4);
+        fillLight.position.set(2, 3, 4);
+        scene.add(fillLight);
+        const backFill = new THREE.PointLight(0xffaa66, 0.25);
+        backFill.position.set(-2, 3, -3);
+        scene.add(backFill);
+        
+        // 轴辅助线 (可选)
+        let axesHelperObj = null;
+        // 外接球 (可选)
+        let circumsphereObj = null;
+        document.getElementById('toggleAxesBtn').addEventListener('click', () => {
+            if(axesHelperObj) {
+                scene.remove(axesHelperObj);
+                axesHelperObj = null;
+            } else {
+                axesHelperObj = new THREE.AxesHelper(6);
+                scene.add(axesHelperObj);
+            }
+        });
+        
+        // 计算四个点的外接球
+        function computeCircumsphere(Q, B, C, P) {
+            // 计算四个点的外接球
+            // 使用四个点的中心作为球心，最远点到中心的距离作为半径
+            // 这样可以确保所有点都在外接球上
+            const center = new THREE.Vector3(
+                (Q.x + B.x + C.x + P.x) / 4,
+                (Q.y + B.y + C.y + P.y) / 4,
+                (Q.z + B.z + C.z + P.z) / 4
+            );
+            
+            // 计算所有点到中心的距离，取最大值作为半径
+            const distances = [
+                center.distanceTo(Q),
+                center.distanceTo(B),
+                center.distanceTo(C),
+                center.distanceTo(P)
+            ];
+            const radius = Math.max(...distances);
+            
+            return { center, radius };
+        }
+        
+        // 显示/隐藏 Q-BCP 外接球
+        document.getElementById('toggleCircumsphereBtn').addEventListener('click', () => {
+            if(circumsphereObj) {
+                // 移除外接球和球心
+                scene.remove(circumsphereObj);
+                if(circumsphereObj.centerMarker) {
+                    scene.remove(circumsphereObj.centerMarker);
+                }
+                circumsphereObj = null;
+                // 重置外接球表面积显示
+                sphereAreaSpan.innerText = '0.000';
+            } else {
+                // 确保没有残留的球心
+                if(circumsphereObj && circumsphereObj.centerMarker) {
+                    scene.remove(circumsphereObj.centerMarker);
+                }
+                
+                const geo = computeCurrentGeometry();
+                const { Q, B, C, P } = geo;
+                const { center, radius } = computeCircumsphere(Q, B, C, P);
+                
+                // 计算外接球表面积
+                const surfaceArea = 4 * Math.PI * radius * radius;
+                sphereAreaSpan.innerText = surfaceArea.toFixed(4);
+                
+                // 创建外接球
+                const sphereGeometry = new THREE.SphereGeometry(radius, 32, 32);
+                const sphereMaterial = new THREE.MeshBasicMaterial({
+                    color: 0x44ff44,
+                    transparent: true,
+                    opacity: 0.2,
+                    wireframe: true
+                });
+                
+                circumsphereObj = new THREE.Mesh(sphereGeometry, sphereMaterial);
+                circumsphereObj.position.copy(center);
+                scene.add(circumsphereObj);
+                
+                // 创建球心标记
+                const centerGeometry = new THREE.SphereGeometry(radius * 0.05, 16, 16);
+                const centerMaterial = new THREE.MeshBasicMaterial({ color: 0xff4444 });
+                const centerMarker = new THREE.Mesh(centerGeometry, centerMaterial);
+                centerMarker.position.copy(center);
+                scene.add(centerMarker);
+                circumsphereObj.centerMarker = centerMarker;
+            }
+        });
+        
+        // 显示/隐藏题目模态框
+        document.getElementById('showQuestionBtn').addEventListener('click', () => {
+            document.getElementById('questionModal').style.display = 'block';
+        });
+        
+        document.getElementById('closeModalBtn').addEventListener('click', () => {
+            document.getElementById('questionModal').style.display = 'none';
+        });
+        
+        // 点击模态框外部关闭
+        document.getElementById('questionModal').addEventListener('click', (e) => {
+            if(e.target === document.getElementById('questionModal')) {
+                document.getElementById('questionModal').style.display = 'none';
+            }
+        });
+        
+        // --- 全局动态对象 ---
+        let dynamicGroup = null;   // 存放所有动态Mesh
+        let labelGroup = null;     // CSS2D标签组
+        
+        // DOM 元素绑定
+        const abSlider = document.getElementById('abRange');
+        const adSlider = document.getElementById('adRange');
+        const dpSlider = document.getElementById('dpRange');
+        const thetaSlider = document.getElementById('thetaRange');
+        const abSpan = document.getElementById('abShow');
+        const adSpan = document.getElementById('adShow');
+        const dpSpan = document.getElementById('dpShow');
+        const thetaSpan = document.getElementById('thetaShow');
+        const maxVolBtn = document.getElementById('maxVolBtn');
+        
+        // 数值显示
+        const volSpan = document.getElementById('volValue');
+        const angleSpan = document.getElementById('angleValue');
+        const ceSpan = document.getElementById('ceValue');
+        const heightSpan = document.getElementById('heightValue');
+        const qPosSpan = document.getElementById('qPosValue');
+        const sphereAreaSpan = document.getElementById('sphereAreaValue');
+        
+        // 当前参数
+        let AB = 4.0, AD = 2.0, DP = 1.0, thetaDeg = 72;
+        
+        function updateParamDisplays() {
+            abSpan.innerText = (!isNaN(AB) ? AB.toFixed(2) : '0.00');
+            adSpan.innerText = (!isNaN(AD) ? AD.toFixed(2) : '0.00');
+            dpSpan.innerText = (!isNaN(DP) ? DP.toFixed(2) : '0.00');
+            thetaSpan.innerText = (!isNaN(thetaDeg) ? thetaDeg : '0');
+        }
+        
+        // 限制DP不超过AB
+        function clampDP() {
+            if(DP > AB) {
+                DP = AB;
+                dpSlider.value = DP;
+                updateParamDisplays();
+            }
+        }
+        
+        // 监听滑块
+        abSlider.addEventListener('input', (e) => { 
+            const value = parseFloat(e.target.value);
+            if (!isNaN(value)) {
+                AB = value;
+                clampDP();
+                updateParamDisplays(); 
+                // 隐藏外接球和球心
+                if(circumsphereObj) {
+                    scene.remove(circumsphereObj);
+                    if(circumsphereObj.centerMarker) {
+                        scene.remove(circumsphereObj.centerMarker);
+                    }
+                    circumsphereObj = null;
+                    // 重置外接球表面积显示
+                    sphereAreaSpan.innerText = '0.000';
+                }
+                rebuildModel(); 
+            }
+        });
+        adSlider.addEventListener('input', (e) => { 
+            const value = parseFloat(e.target.value);
+            if (!isNaN(value)) {
+                AD = value;
+                updateParamDisplays(); 
+                // 隐藏外接球和球心
+                if(circumsphereObj) {
+                    scene.remove(circumsphereObj);
+                    if(circumsphereObj.centerMarker) {
+                        scene.remove(circumsphereObj.centerMarker);
+                    }
+                    circumsphereObj = null;
+                    // 重置外接球表面积显示
+                    sphereAreaSpan.innerText = '0.000';
+                }
+                rebuildModel(); 
+            }
+        });
+        dpSlider.addEventListener('input', (e) => { 
+            let v = parseFloat(e.target.value);
+            if (!isNaN(v)) {
+                if(v > AB) v = AB;
+                DP = v;
+                dpSlider.value = DP;
+                updateParamDisplays(); 
+                // 隐藏外接球和球心
+                if(circumsphereObj) {
+                    scene.remove(circumsphereObj);
+                    if(circumsphereObj.centerMarker) {
+                        scene.remove(circumsphereObj.centerMarker);
+                    }
+                    circumsphereObj = null;
+                    // 重置外接球表面积显示
+                    sphereAreaSpan.innerText = '0.000';
+                }
+                rebuildModel(); 
+            }
+        });
+        thetaSlider.addEventListener('input', (e) => { 
+            const value = parseInt(e.target.value);
+            if (!isNaN(value)) {
+                thetaDeg = value;
+                updateParamDisplays(); 
+                // 隐藏外接球和球心
+                if(circumsphereObj) {
+                    scene.remove(circumsphereObj);
+                    if(circumsphereObj.centerMarker) {
+                        scene.remove(circumsphereObj.centerMarker);
+                    }
+                    circumsphereObj = null;
+                    // 重置外接球表面积显示
+                    sphereAreaSpan.innerText = '0.000';
+                }
+                rebuildModel(); 
+            }
+        });
+        
+        maxVolBtn.addEventListener('click', () => {
+            thetaDeg = 90;
+            thetaSlider.value = 90;
+            updateParamDisplays();
+            // 隐藏外接球和球心
+            if(circumsphereObj) {
+                scene.remove(circumsphereObj);
+                if(circumsphereObj.centerMarker) {
+                    scene.remove(circumsphereObj.centerMarker);
+                }
+                circumsphereObj = null;
+                // 重置外接球表面积显示
+                sphereAreaSpan.innerText = '0.000';
+            }
+            rebuildModel();
+        });
+        
+        // --- 核心几何计算: 底面点都在Y=0平面（水平面），Q通过绕AP轴旋转D得到 ---
+        function computeCurrentGeometry() {
+            // 点定义 (y = 0，水平面)
+            const A = new THREE.Vector3(0, 0, 0);
+            const B = new THREE.Vector3(AB || 0, 0, 0);
+            const C = new THREE.Vector3(AB || 0, 0, AD || 0);
+            const D = new THREE.Vector3(0, 0, AD || 0);
+            const P = new THREE.Vector3(DP || 0, 0, AD || 0);
+            
+            // 旋转轴 AP
+            const axis = new THREE.Vector3().subVectors(P, A).normalize();
+            const rad = (thetaDeg || 0) * Math.PI / 180;
+            
+            // 计算D点相对于A点的向量
+            const vecAD = new THREE.Vector3().subVectors(D, A);
+            
+            // 罗德里格斯旋转公式 - 确保Q点能够离开平面
+            const vParallel = axis.clone().multiplyScalar(vecAD.dot(axis));
+            const vPerp = vecAD.clone().sub(vParallel);
+            const vPerpLength = vPerp.length();
+            
+            let Q;
+            if (vPerpLength > 0) {
+                const vPerpNormalized = vPerp.clone().normalize();
+                // 确保旋转方向是向上的，使用负的crossProduct
+                const crossProduct = new THREE.Vector3().crossVectors(axis, vPerpNormalized).multiplyScalar(-1);
+                
+                const cosTheta = Math.cos(rad);
+                const sinTheta = Math.sin(rad);
+                
+                const rotatedPerp = vPerpNormalized.clone().multiplyScalar(vPerpLength * cosTheta).add(crossProduct.multiplyScalar(vPerpLength * sinTheta));
+                Q = A.clone().add(vParallel).add(rotatedPerp);
+                
+                // 移除强制高度限制，让Q点的y坐标自由变化
+            } else {
+                // 如果旋转轴与AD共线，返回默认Q点
+                Q = D.clone();
+                Q.y = 1; // 强制离开平面
+            }
+            
+            // 底面积: 矩形面积减去三角形ADP面积
+            const rectArea = (AB || 0) * (AD || 0);
+            const triADP = 0.5 * (DP || 0) * (AD || 0);
+            const baseArea = rectArea - triADP;
+            const height = Q.y;
+            const volume = (1/3) * baseArea * height;
+            
+            // BP 与 AQ 夹角
+            const BP = new THREE.Vector3().subVectors(P, B);
+            const AQ = new THREE.Vector3().subVectors(Q, A);
+            let angleDeg = 0;
+            const magBP = BP.length();
+            const magAQ = AQ.length();
+            if(magBP > 1e-5 && magAQ > 1e-5) {
+                const cosAng = BP.dot(AQ) / (magBP * magAQ);
+                const clamped = Math.min(1, Math.max(-1, cosAng));
+                angleDeg = Math.acos(clamped) * 180 / Math.PI;
+            }
+            
+            // 计算 E 点: BQ 上且 BE = BQ/4
+            const BQ = new THREE.Vector3().subVectors(Q, B);
+            const E = B.clone().add(BQ.clone().multiplyScalar(0.25));
+            const CE = new THREE.Vector3().subVectors(E, C).length();
+            
+            return { A, B, C, D, P, Q, E, baseArea, height, volume, angleDeg, CE };
+        }
+        
+        // 构建完整模型 (每次重建)
+        function rebuildModel() {
+            // 彻底清除旧组
+            if(dynamicGroup) scene.remove(dynamicGroup);
+            
+            // 清理CSS2D标签的DOM元素
+            if(labelGroup) {
+                // 移除所有子标签的DOM元素
+                labelGroup.children.forEach(child => {
+                    if(child.element && child.element.parentNode) {
+                        child.element.parentNode.removeChild(child.element);
+                    }
+                });
+                scene.remove(labelGroup);
+            }
+            
+            const geo = computeCurrentGeometry();
+            const { A, B, C, D, P, Q, E, volume, angleDeg, CE, height } = geo;
+            
+            // 更新数据面板，确保显示有效数字
+            volSpan.innerText = (!isNaN(volume) ? volume.toFixed(4) : '0.0000');
+            angleSpan.innerText = (!isNaN(angleDeg) ? angleDeg.toFixed(2) : '0.00');
+            ceSpan.innerText = (!isNaN(CE) ? CE.toFixed(4) : '0.0000');
+            heightSpan.innerText = (!isNaN(height) ? height.toFixed(4) : '0.0000');
+            qPosSpan.innerText = `(${Q.x.toFixed(2)}, ${Q.y.toFixed(2)}, ${Q.z.toFixed(2)})`;
+            
+            const groupMesh = new THREE.Group();
+            const groupLabels = new THREE.Group();
+            
+            // 1. 底面四边形 ABCP (半透明材质 + 边框)
+            const bottomPoints = [A, B, C, P];
+            const vertices = [];
+            bottomPoints.forEach(p => { vertices.push(p.x, p.y, p.z); });
+            const indices = [0,1,2, 0,2,3];
+            const geomBottom = new THREE.BufferGeometry();
+            geomBottom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vertices), 3));
+            geomBottom.setIndex(indices);
+            geomBottom.computeVertexNormals();
+            const bottomMat = new THREE.MeshPhongMaterial({ color: 0x3a86ff, side: THREE.DoubleSide, transparent: true, opacity: 0.4, emissive: 0x001133 });
+            const bottomMesh = new THREE.Mesh(geomBottom, bottomMat);
+            bottomMesh.receiveShadow = true;
+            groupMesh.add(bottomMesh);
+            
+            // 底面边框 (白色)
+            const borderLinePoints = [A, B, C, P, A];
+            const borderGeom = new THREE.BufferGeometry().setFromPoints(borderLinePoints);
+            const borderMat = new THREE.LineBasicMaterial({ color: 0xffcc88, linewidth: 2 });
+            const borderLines = new THREE.Line(borderGeom, borderMat);
+            groupMesh.add(borderLines);
+            
+            // 2. 三个侧面 (三角形)
+            const sideColors = [0x44aaff, 0x44aaff, 0xff8844];
+            const sideFaces = [
+                [Q, A, B], [Q, B, C], [Q, P, A]
+            ];
+            sideFaces.forEach((tri, idx) => {
+                const triGeom = new THREE.BufferGeometry();
+                const triVerts = [];
+                tri.forEach(p => { triVerts.push(p.x, p.y, p.z); });
+                triGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(triVerts), 3));
+                triGeom.setIndex([0,1,2]);
+                triGeom.computeVertexNormals();
+                const matTri = new THREE.MeshPhongMaterial({ color: sideColors[idx], side: THREE.DoubleSide, transparent: true, opacity: 0.7 });
+                const triMesh = new THREE.Mesh(triGeom, matTri);
+                triMesh.castShadow = true;
+                groupMesh.add(triMesh);
+            });
+            
+            // 3. 所有棱边 (包括侧棱) - 移除Q点附近的圈线
+            const edges = [
+                [A, B], [B, C], [C, P], [P, A]
+            ];
+            edges.forEach(edge => {
+                const edgeGeom = new THREE.BufferGeometry().setFromPoints(edge);
+                const edgeMat = new THREE.LineBasicMaterial({ color: 0xffdd99, linewidth: 2 });
+                const edgeLine = new THREE.Line(edgeGeom, edgeMat);
+                groupMesh.add(edgeLine);
+            });
+            
+            // 只保留Q点到其他点的连接线，不形成闭合圈
+            const qEdges = [
+                [Q, A], [Q, B], [Q, C], [Q, P]
+            ];
+            qEdges.forEach(edge => {
+                const edgeGeom = new THREE.BufferGeometry().setFromPoints(edge);
+                const edgeMat = new THREE.LineBasicMaterial({ color: 0xffdd99, linewidth: 2 });
+                const edgeLine = new THREE.Line(edgeGeom, edgeMat);
+                groupMesh.add(edgeLine);
+            });
+            
+            // 显示PD和AD为虚线
+            const dashedEdges = [
+                [P, D], [A, D]
+            ];
+            dashedEdges.forEach(edge => {
+                const edgeGeom = new THREE.BufferGeometry().setFromPoints(edge);
+                const edgeMat = new THREE.LineDashedMaterial({ 
+                    color: 0xffdd99, 
+                    linewidth: 2, 
+                    dashSize: 0.1, 
+                    gapSize: 0.05 
+                });
+                const edgeLine = new THREE.Line(edgeGeom, edgeMat);
+                // 计算虚线长度
+                edgeLine.computeLineDistances();
+                groupMesh.add(edgeLine);
+            });
+            
+            // 高亮 BP 和 AQ (关键线段)
+            const bpGeom = new THREE.BufferGeometry().setFromPoints([B, P]);
+            const bpMatLine = new THREE.LineBasicMaterial({ color: 0xff6666, linewidth: 3 });
+            const bpLine = new THREE.Line(bpGeom, bpMatLine);
+            groupMesh.add(bpLine);
+            
+            const aqGeom = new THREE.BufferGeometry().setFromPoints([A, Q]);
+            const aqMatLine = new THREE.LineBasicMaterial({ color: 0x66ff66, linewidth: 3 });
+            const aqLine = new THREE.Line(aqGeom, aqMatLine);
+            groupMesh.add(aqLine);
+            
+            // 显示 CE 线段 (连接C和E)
+            const ceGeom = new THREE.BufferGeometry().setFromPoints([C, E]);
+            const ceMatLine = new THREE.LineBasicMaterial({ color: 0xffaa88, linewidth: 2 });
+            const ceLineVis = new THREE.Line(ceGeom, ceMatLine);
+            groupMesh.add(ceLineVis);
+            
+            // 显示高线 (Q 到投影点)
+            const foot = new THREE.Vector3(Q.x, 0, Q.z);
+            const heightGeom = new THREE.BufferGeometry().setFromPoints([Q, foot]);
+            const heightMat = new THREE.LineBasicMaterial({ color: 0xffaa44, transparent: true, opacity: 0.6 });
+            const heightLine = new THREE.Line(heightGeom, heightMat);
+            groupMesh.add(heightLine);
+            
+            // 绘制球体标记顶点
+            const sphereMatGold = new THREE.MeshStandardMaterial({ color: 0xffaa66, emissive: 0x442200, roughness: 0.3 });
+            const pointsList = [A, B, C, P, Q];
+            pointsList.forEach(p => {
+                const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 20), sphereMatGold);
+                sphere.position.copy(p);
+                groupMesh.add(sphere);
+            });
+            // 标记D点 (初始位置半透明)
+            const dMat = new THREE.MeshStandardMaterial({ color: 0x88aaff, emissive: 0x224466, transparent: true, opacity: 0.65 });
+            const dSphere = new THREE.Mesh(new THREE.SphereGeometry(0.08, 18, 18), dMat);
+            dSphere.position.copy(D);
+            groupMesh.add(dSphere);
+            
+            // 标记E点 (粉色)
+            const eMat = new THREE.MeshStandardMaterial({ color: 0xff66cc, emissive: 0x551133 });
+            const eSphere = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 24), eMat);
+            eSphere.position.copy(E);
+            groupMesh.add(eSphere);
+            
+            // 显示折痕轴 AP (虚线风格用实线，半透明)
+            const axisGeom = new THREE.BufferGeometry().setFromPoints([A, P]);
+            const axisMat = new THREE.LineBasicMaterial({ color: 0xffaa55, transparent: true, opacity: 0.5 });
+            const axisLine = new THREE.Line(axisGeom, axisMat);
+            groupMesh.add(axisLine);
+            
+            // ========= CSS2D 文字标签 (避免重复，彻底重建) ==========
+            function makeLabel(text, position, colorHex = '#ffccaa') {
+                const div = document.createElement('div');
+                div.textContent = text;
+                div.style.color = colorHex;
+                div.style.fontSize = '18px';
+                div.style.fontWeight = 'bold';
+                div.style.textShadow = '1px 1px 0px black';
+                div.style.background = 'rgba(20,20,40,0.8)';
+                div.style.padding = '2px 10px';
+                div.style.borderRadius = '24px';
+                div.style.borderLeft = `3px solid ${colorHex}`;
+                div.style.fontFamily = 'Times New Roman, Times, serif';
+                div.style.fontStyle = 'italic';
+                div.style.backdropFilter = 'blur(4px)';
+                const labelObj = new CSS2DObject(div);
+                labelObj.position.copy(position);
+                return labelObj;
+            }
+            
+            // 保留其他标签，隐藏"折痕轴AP"标签
+            groupLabels.add(makeLabel('A', A, '#88aaff'));
+            groupLabels.add(makeLabel('B', B, '#88aaff'));
+            groupLabels.add(makeLabel('C', C, '#88aaff'));
+            groupLabels.add(makeLabel('P', P, '#ffaa66'));
+            groupLabels.add(makeLabel('Q', Q, '#66ff66'));
+            groupLabels.add(makeLabel('D (初始)', D, '#aaaaff'));
+            groupLabels.add(makeLabel('E (BQ/4)', E, '#ff99cc'));
+            
+            
+            dynamicGroup = groupMesh;
+            labelGroup = groupLabels;
+            scene.add(dynamicGroup);
+            scene.add(labelGroup);
+        }
+        
+        // 限制 DP 初始合理
+        function initConstraints() {
+            clampDP();
+            abSlider.dispatchEvent(new Event('input'));
+            adSlider.dispatchEvent(new Event('input'));
+            dpSlider.dispatchEvent(new Event('input'));
+            thetaSlider.dispatchEvent(new Event('input'));
+        }
+        
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        
+        window.addEventListener('resize', onWindowResize);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // 启动
+        function start() {
+            updateParamDisplays();
+            rebuildModel();
+            animate();
+            // 额外保证DP范围联动
+            const abInputLocal = document.getElementById('abRange');
+            const dpInputLocal = document.getElementById('dpRange');
+            const enforceDpBound = () => {
+                let currentDP = parseFloat(dpInputLocal.value);
+                let currentAB = parseFloat(abInputLocal.value);
+                if(currentDP > currentAB) {
+                    dpInputLocal.value = currentAB;
+                    DP = currentAB;
+                    updateParamDisplays();
+                    rebuildModel();
+                }
+            };
+            abInputLocal.addEventListener('input', enforceDpBound);
+            dpInputLocal.addEventListener('input', enforceDpBound);
+        }
+        
+        start();
+    </script>
+</body>
+</html>

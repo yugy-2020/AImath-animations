@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI数学动态模型合集</title>
+    <link rel="stylesheet" href="css/common.css">
+    <script src="js/navigator.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部导航 -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">
+                    <span class="logo-icon">📐</span>
+                    AI数学动态模型合集
+                </h1>
+                <nav class="nav-menu">
+                    <a href="#" class="nav-link active" data-page="home">首页</a>
+                    <a href="#" class="nav-link" data-page="pages/矩形翻折三角形动态模型.html">矩形翻折三角形</a>
+                    <a href="#" class="nav-link" data-page="pages/平面直角坐标系抛物线动态模型.html">抛物线模型</a>
+                    <a href="#" class="nav-link" data-page="pages/四面体ABCD与双球动态模型.html">四面体模型</a>
+                </nav>
+            </div>
+        </header>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 首页 -->
+            <div id="page-home" class="page active">
+                <div class="hero-section">
+                    <div class="hero-content">
+                        <h2>🎨 交互式数学动画</h2>
+                        <p>探索数学的魅力，直观理解复杂的几何概念</p>
+                    </div>
+                </div>
+
+                <div class="models-grid">
+                    <div class="model-card" data-page="pages/矩形翻折三角形动态模型.html">
+                        <div class="card-icon">🔷</div>
+                        <h3>矩形翻折三角形模型</h3>
+                        <p>探索四棱锥Q-ABCP的动态变形过程，理解几何变换与外接球的关系</p>
+                        <button class="btn-primary">打开模型 →</button>
+                    </div>
+
+                    <div class="model-card" data-page="pages/平面直角坐标系抛物线动态模型.html">
+                        <div class="card-icon">📈</div>
+                        <h3>平面直角坐标系抛物线模型</h3>
+                        <p>观察动点A形成抛物线轨迹，探索△AOB外接圆与切线的几何关系</p>
+                        <button class="btn-primary">打开模型 →</button>
+                    </div>
+
+                    <div class="model-card" data-page="pages/四面体ABCD与双球动态模型.html">
+                        <div class="card-icon">🔶</div>
+                        <h3>四面体ABCD与双球模型</h3>
+                        <p>探索四面体的几何结构，理解双球的空间位置关系</p>
+                        <button class="btn-primary">打开模型 →</button>
+                    </div>
+                </div>
+
+                <!-- 添加模型提示 -->
+                <div class="add-model-section">
+                    <div class="add-model-card">
+                        <div class="card-icon">➕</div>
+                        <h3>持续更新中...</h3>
+                        <p>更多数学动态模型即将上线，敬请期待</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- iframe容器 -->
+            <div id="iframe-container" class="page">
+                <div class="iframe-header">
+                    <button class="btn-back" onclick="goHome()">← 返回首页</button>
+                    <span id="current-model-title" class="model-title"></span>
+                </div>
+                <iframe id="model-iframe" src=""></iframe>
+            </div>
+        </main>
+
+        <!-- 底部 -->
+        <footer class="footer">
+            <p>© 2026 AI数学动态模型合集 | 用AI让数学更直观</p>
+        </footer>
+    </div>
+
+    <script>
+        // 页面初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initNavigator();
+        });
+    </script>
+</body>
+</html>
